@@ -188,10 +188,20 @@ function speak(text) {
 
 // --- Hammer hit sound (Web Audio, no file needed) ---
 let audioCtx = null;
+function unlockAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { /* sound is optional */ }
+}
 function thump(good) {
   if (!$("hitSound").checked) return;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    unlockAudio();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().then(() => thump(good));
+      return;
+    }
     const t = audioCtx.currentTime;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.type = "sine";
@@ -323,7 +333,7 @@ function endGame(msg) {
   updateHud();
 }
 
-$("startBtn").addEventListener("click", startGame);
+$("startBtn").addEventListener("click", () => { unlockAudio(); startGame(); });
 $("endBtn").addEventListener("click", () => { if (playing) endGame("Game ended."); });
 $("replayBtn").addEventListener("click", () => { if (target && playing) speak(target); });
 $("showLabels").addEventListener("change", e => document.body.classList.toggle("show-labels", e.target.checked));
