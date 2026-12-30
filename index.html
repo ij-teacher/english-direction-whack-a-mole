@@ -61,13 +61,14 @@
   }
   body.show-labels .dir-label { display: block; }
   .hammer {
-    position: absolute; font-size: 2.6rem; pointer-events: none; z-index: 5;
+    position: absolute; font-size: 5rem; pointer-events: none; z-index: 5;
     transform-origin: 80% 90%; animation: swing 0.28s ease-in-out;
   }
   @keyframes swing {
-    0% { transform: rotate(35deg) translateY(-14px); }
-    55% { transform: rotate(-28deg) translateY(4px); }
-    100% { transform: rotate(10deg); opacity: 0; }
+    0% { transform: rotate(40deg) translateY(-46px); }
+    45% { transform: rotate(-24deg) translateY(10px); }
+    65% { transform: rotate(-24deg) translateY(10px); }
+    100% { transform: rotate(8deg) translateY(-10px); opacity: 0; }
   }
   .stars { position: absolute; font-size: 1.6rem; pointer-events: none; z-index: 5; animation: pop 0.5s ease-out forwards; }
   @keyframes pop { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(1.5) translateY(-22px); opacity: 0; } }
@@ -195,10 +196,19 @@ function thump(good) {
     osc.type = "sine";
     osc.frequency.setValueAtTime(good ? 320 : 140, t);
     osc.frequency.exponentialRampToValueAtTime(good ? 70 : 60, t + 0.16);
-    gain.gain.setValueAtTime(0.9, t);
+    gain.gain.setValueAtTime(1.0, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     osc.connect(gain).connect(audioCtx.destination);
     osc.start(t); osc.stop(t + 0.22);
+    const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = audioCtx.createBufferSource(), ng = audioCtx.createGain(), nf = audioCtx.createBiquadFilter();
+    noise.buffer = noiseBuf; nf.type = "lowpass"; nf.frequency.value = good ? 1800 : 700;
+    ng.gain.setValueAtTime(1.0, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    noise.connect(nf).connect(ng).connect(audioCtx.destination);
+    noise.start(t);
     if (good) { // little "boing" sparkle on a hit
       const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
       o2.type = "triangle";
@@ -273,10 +283,10 @@ function whack(i, ev) {
   const hammer = document.createElement("div");
   hammer.className = "hammer";
   hammer.textContent = "🔨";
-  hammer.style.left = ((ev && ev.clientX ? ev.clientX - rect.left : rect.width / 2) - 20) + "px";
-  hammer.style.top = ((ev && ev.clientY ? ev.clientY - rect.top : rect.height / 2) - 34) + "px";
+  hammer.style.left = (rect.width / 2 - 34) + "px";
+  hammer.style.top = (rect.height * 0.30) + "px";
   cell.appendChild(hammer);
-  setTimeout(() => hammer.remove(), 300);
+  setTimeout(() => hammer.remove(), 340);
 
   if (cell.dataset.word === target) {
     correct++;
