@@ -196,7 +196,7 @@ function thump(good) {
     osc.type = "sine";
     osc.frequency.setValueAtTime(good ? 320 : 140, t);
     osc.frequency.exponentialRampToValueAtTime(good ? 70 : 60, t + 0.16);
-    gain.gain.setValueAtTime(1.0, t);
+    gain.gain.setValueAtTime(2.2, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     osc.connect(gain).connect(audioCtx.destination);
     osc.start(t); osc.stop(t + 0.22);
@@ -205,7 +205,7 @@ function thump(good) {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
     const noise = audioCtx.createBufferSource(), ng = audioCtx.createGain(), nf = audioCtx.createBiquadFilter();
     noise.buffer = noiseBuf; nf.type = "lowpass"; nf.frequency.value = good ? 1800 : 700;
-    ng.gain.setValueAtTime(1.0, t);
+    ng.gain.setValueAtTime(2.4, t);
     ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
     noise.connect(nf).connect(ng).connect(audioCtx.destination);
     noise.start(t);
@@ -214,7 +214,7 @@ function thump(good) {
       o2.type = "triangle";
       o2.frequency.setValueAtTime(660, t + 0.05);
       o2.frequency.exponentialRampToValueAtTime(990, t + 0.18);
-      g2.gain.setValueAtTime(0.25, t + 0.05);
+      g2.gain.setValueAtTime(0.6, t + 0.05);
       g2.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
       o2.connect(g2).connect(audioCtx.destination);
       o2.start(t + 0.05); o2.stop(t + 0.24);
