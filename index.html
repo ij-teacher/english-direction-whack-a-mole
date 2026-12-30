@@ -53,6 +53,7 @@
   }
   .cell.up .mole { transform: translate(-50%, 0); }
   .cell.hit { background: rgba(198,241,109,0.35); }
+  .cell.squash .mole { transform: translate(-50%, 38%) scale(1.35, 0.45); }
   .cell.miss { background: rgba(239,68,68,0.4); }
   .dir-label {
     position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
@@ -61,7 +62,7 @@
   }
   body.show-labels .dir-label { display: block; }
   .hammer {
-    position: absolute; font-size: 5rem; pointer-events: none; z-index: 5;
+    position: absolute; font-size: 7.5rem; pointer-events: none; z-index: 5;
     transform-origin: 80% 90%; animation: swing 0.28s ease-in-out;
   }
   @keyframes swing {
@@ -258,7 +259,7 @@ function nextQuestion() {
   question++;
   locked = false;
   target = deck[question - 1];
-  cells.forEach(c => c.classList.remove("up", "hit", "miss"));
+  cells.forEach(c => c.classList.remove("up", "hit", "miss", "squash"));
   // Moles pop up in 4 holes: the target direction + 3 others, each in its
   // own fixed compass position.
   const others = shuffle(WORDS.filter(w => w !== target)).slice(0, 3);
@@ -283,11 +284,12 @@ function whack(i, ev) {
   const hammer = document.createElement("div");
   hammer.className = "hammer";
   hammer.textContent = "🔨";
-  hammer.style.left = (rect.width / 2 - 34) + "px";
-  hammer.style.top = (rect.height * 0.30) + "px";
+  hammer.style.left = (rect.width / 2 - 52) + "px";
+  hammer.style.top = (rect.height * 0.10) + "px";
   cell.appendChild(hammer);
   setTimeout(() => hammer.remove(), 340);
 
+  cell.classList.add("squash");
   if (cell.dataset.word === target) {
     correct++;
     const secs = (Date.now() - roundStart) / 1000;
