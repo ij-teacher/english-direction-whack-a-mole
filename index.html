@@ -54,6 +54,9 @@
   .btn.secondary { background: #fff; color: #374151; border: 2px solid #d1d5db; font-size: 1rem; padding: 11px; }
   .feedback { text-align: center; font-size: 1.1rem; min-height: 1.5em; margin-top: 10px; font-weight: 600; }
   .hidden { display: none; }
+  .hole.center { background: radial-gradient(ellipse at center, #fde68a, #f59e0b); cursor: default; box-shadow: inset 0 4px 10px rgba(0,0,0,0.25); }
+  .compass { font-size: 2.8rem; line-height: 1; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .sign { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); color: #fde68a; font-size: 0.72rem; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.8); pointer-events: none; }
   .voice-note { text-align: center; color: #6b7280; font-size: 0.85rem; margin-top: 10px; }
 </style>
 </head>
@@ -93,6 +96,9 @@
 
 <script>
 const WORDS = ["north","south","east","west","northeast","northwest","southeast","southwest"];
+// Fixed compass positions in the 3x3 grid (index 4 = center compass rose).
+const LAYOUT = ["northwest","north","northeast","west",null,"east","southwest","south","southeast"];
+const ARROWS = {north:"⬆",south:"⬇",east:"➡",west:"⬅",northeast:"⬈",northwest:"⬉",southeast:"⬊",southwest:"⬋"};
 const TOTAL = 20;
 let score = 0, round = 0, streak = 0, correctCount = 0, target = null, locked = false, startTime = 0;
 let deck = [];
@@ -102,9 +108,18 @@ const grid = $("grid");
 const holes = [];
 for (let i = 0; i < 9; i++) {
   const b = document.createElement("button");
-  b.className = "hole";
-  b.innerHTML = '<div class="mole"><div class="face">🐹</div><span class="word"></span></div>';
-  b.addEventListener("click", () => whack(i));
+  if (LAYOUT[i] === null) {
+    b.className = "hole center";
+    b.innerHTML = '<div class="compass">🧭</div>';
+    b.disabled = true;
+  } else {
+    b.className = "hole";
+    b.dataset.word = LAYOUT[i];
+    b.innerHTML = '<div class="mole"><div class="face">🐹</div><span class="word">' +
+      ARROWS[LAYOUT[i]] + " " + LAYOUT[i] + '</span></div>' +
+      '<div class="sign">' + ARROWS[LAYOUT[i]] + " " + LAYOUT[i] + '</div>';
+    b.addEventListener("click", () => whack(i));
+  }
   grid.appendChild(b);
   holes.push(b);
 }
@@ -170,7 +185,6 @@ function nextRound() {
   $("prompt").textContent = "Listen… 👂";
   // 4 moles up: the target + 3 different distractors, in random holes.
   const distractors = shuffle(WORDS.filter(w => w !== target)).slice(0, 3);
-  const shown = shuffle([target, ...distractors]);
   const spots = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, 4);
   holes.forEach(h => { h.classList.remove("up","hit","miss"); h.dataset.word = ""; });
   spots.forEach((spot, k) => {
