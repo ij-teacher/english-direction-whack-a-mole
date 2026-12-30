@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Direction Whack-a-Mole · 英文方位打地鼠</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    background: linear-gradient(160deg, #dbeafe 0%, #fef3c7 55%, #dcfce7 100%);
+    min-height: 100vh; color: #1f2937; padding: 16px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 1.6rem; margin: 8px 0 2px; }
+  .sub { text-align: center; color: #4b5563; margin: 0 0 14px; font-size: 0.95rem; }
+  .card {
+    background: rgba(255,255,255,0.92); border-radius: 20px; padding: 18px;
+    box-shadow: 0 8px 24px rgba(31,41,55,0.12); margin-bottom: 14px;
+  }
+  .hud { display: flex; gap: 10px; }
+  .hud .box {
+    flex: 1; background: rgba(255,255,255,0.92); border-radius: 14px; padding: 8px 4px;
+    text-align: center; box-shadow: 0 4px 14px rgba(31,41,55,0.10);
+  }
+  .hud .label { font-size: 0.75rem; color: #6b7280; }
+  .hud .value { font-size: 1.3rem; font-weight: 700; }
+  .prompt { text-align: center; font-size: 1.15rem; margin: 4px 0 12px; min-height: 1.5em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .hole {
+    position: relative; aspect-ratio: 1 / 1; border-radius: 50%;
+    background: radial-gradient(ellipse at center, #92400e 0%, #78350f 55%, #451a03 100%);
+    box-shadow: inset 0 10px 18px rgba(0,0,0,0.55);
+    overflow: hidden; cursor: pointer; border: none; padding: 0;
+  }
+  .mole {
+    position: absolute; left: 50%; bottom: -105%; transform: translateX(-50%);
+    width: 82%; transition: bottom 0.18s ease-out; text-align: center; pointer-events: none;
+  }
+  .hole.up .mole { bottom: 6%; }
+  .mole .face { font-size: 2.6rem; line-height: 1; }
+  .mole .word {
+    display: inline-block; margin-top: 2px; background: #fff; color: #111827;
+    font-size: 1.05rem; font-weight: 600; padding: 2px 10px; border-radius: 999px;
+    border: 2px solid #d1d5db; white-space: nowrap;
+  }
+  .hole.hit { outline: 4px solid #22c55e; }
+  .hole.miss { outline: 4px solid #ef4444; }
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 999px; cursor: pointer;
+    padding: 14px; font-size: 1.15rem; font-weight: 700; color: #fff;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6); margin-top: 12px;
+  }
+  .btn.secondary { background: #fff; color: #374151; border: 2px solid #d1d5db; font-size: 1rem; padding: 11px; }
+  .feedback { text-align: center; font-size: 1.1rem; min-height: 1.5em; margin-top: 10px; font-weight: 600; }
+  .hidden { display: none; }
+  .voice-note { text-align: center; color: #6b7280; font-size: 0.85rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔨 Direction Whack-a-Mole</h1>
+  <p class="sub">英文方位打地鼠 · Listen and whack the right mole!</p>
+
+  <div id="home" class="card">
+    <p class="prompt">🎧 Listen to the direction, then whack the mole with that word.<br>聽到方位詞，打中寫著那個詞的地鼠！</p>
+    <p class="prompt" style="font-size:1rem;color:#4b5563;">north · south · east · west<br>northeast · northwest · southeast · southwest</p>
+    <button class="btn" id="startBtn">▶ Start Game 開始遊戲</button>
+    <p class="voice-note" id="voiceNote">Voice: American English (female)</p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud" style="margin-bottom:12px;">
+      <div class="box"><div class="label">Score 分數</div><div class="value" id="score">0</div></div>
+      <div class="box"><div class="label">Round 題目</div><div class="value" id="round">1/20</div></div>
+      <div class="box"><div class="label">Streak 連對</div><div class="value" id="streak">0</div></div>
+    </div>
+    <div class="card">
+      <p class="prompt" id="prompt">Listen… 👂</p>
+      <div class="grid" id="grid"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn secondary" id="replayBtn">🔊 Hear it again 再聽一次</button>
+      <button class="btn secondary" id="quitBtn">結束 End</button>
+    </div>
+  </div>
+
+  <div id="result" class="card hidden" style="text-align:center;">
+    <p class="prompt" id="resultText" style="font-size:1.3rem;"></p>
+    <button class="btn" id="againBtn">↻ Play Again 再玩一次</button>
+    <button class="btn secondary" id="homeBtn">回首頁 Home</button>
+  </div>
+</div>
+
+<script>
+const WORDS = ["north","south","east","west","northeast","northwest","southeast","southwest"];
+const TOTAL = 20;
+let score = 0, round = 0, streak = 0, correctCount = 0, target = null, locked = false, startTime = 0;
+let deck = [];
+
+const $ = id => document.getElementById(id);
+const grid = $("grid");
+const holes = [];
+for (let i = 0; i < 9; i++) {
+  const b = document.createElement("button");
+  b.className = "hole";
+  b.innerHTML = '<div class="mole"><div class="face">🐹</div><span class="word"></span></div>';
+  b.addEventListener("click", () => whack(i));
+  grid.appendChild(b);
+  holes.push(b);
+}
+
+// --- American female voice ---
+let chosenVoice = null;
+const FEMALE_US = ["samantha","zira","aria","jenny","michelle","ana","emma","ava","allison","susan","catherine","joanna","salli","kendra","kimberly","amy","google us english"];
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+  const us = voices.filter(v => /^en[-_]US/i.test(v.lang));
+  const pool = us.length ? us : voices.filter(v => /^en/i.test(v.lang));
+  chosenVoice =
+    pool.find(v => FEMALE_US.some(n => v.name.toLowerCase().includes(n))) ||
+    pool.find(v => /female|woman/i.test(v.name)) ||
+    pool[0] || null;
+  if (chosenVoice) $("voiceNote").textContent = "Voice: " + chosenVoice.name + " (" + chosenVoice.lang + ")";
+}
+if ("speechSynthesis" in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  if (chosenVoice) u.voice = chosenVoice;
+  u.rate = 0.85;
+  u.pitch = 1.05;
+  speechSynthesis.speak(u);
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  score = 0; round = 0; streak = 0; correctCount = 0;
+  // Balanced deck: every direction appears about equally often.
+  deck = [];
+  while (deck.length < TOTAL) deck.push(...shuffle([...WORDS]));
+  deck = deck.slice(0, TOTAL);
+  $("home").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  nextRound();
+}
+
+function nextRound() {
+  if (round >= TOTAL) return endGame();
+  round++;
+  locked = false;
+  target = deck[round - 1];
+  $("score").textContent = score;
+  $("round").textContent = round + "/" + TOTAL;
+  $("streak").textContent = streak;
+  $("feedback").textContent = "";
+  $("prompt").textContent = "Listen… 👂";
+  // 4 moles up: the target + 3 different distractors, in random holes.
+  const distractors = shuffle(WORDS.filter(w => w !== target)).slice(0, 3);
+  const shown = shuffle([target, ...distractors]);
+  const spots = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, 4);
+  holes.forEach(h => { h.classList.remove("up","hit","miss"); h.dataset.word = ""; });
+  spots.forEach((spot, k) => {
+    holes[spot].querySelector(".word").textContent = shown[k];
+    holes[spot].dataset.word = shown[k];
+    requestAnimationFrame(() => holes[spot].classList.add("up"));
+  });
+  startTime = Date.now();
+  setTimeout(() => speak(target), 250);
+}
+
+function whack(i) {
+  if (locked || !holes[i].classList.contains("up")) return;
+  locked = true;
+  const picked = holes[i].dataset.word;
+  const secs = (Date.now() - startTime) / 1000;
+  if (picked === target) {
+    streak++; correctCount++;
+    const speedBonus = Math.max(0, Math.round(20 * (1 - secs / 5)));
+    const pts = 10 + speedBonus + Math.min(streak - 1, 10) * 2;
+    score += pts;
+    holes[i].classList.add("hit");
+    $("feedback").textContent = "✅ " + target + "  +" + pts;
+    $("feedback").style.color = "#16a34a";
+  } else {
+    streak = 0;
+    holes[i].classList.add("miss");
+    holes.forEach(h => { if (h.dataset.word === target) h.classList.add("hit"); });
+    $("feedback").textContent = "❌ It was “" + target + "”";
+    $("feedback").style.color = "#dc2626";
+    speak(target);
+  }
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  setTimeout(nextRound, 1300);
+}
+
+function endGame() {
+  speechSynthesis && speechSynthesis.cancel();
+  $("game").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  $("resultText").innerHTML =
+    "🎉 Finished!<br>Score: <b>" + score + "</b><br>" +
+    "Correct: " + correctCount + " / " + round;
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", () => {
+  $("result").classList.add("hidden");
+  $("home").classList.remove("hidden");
+});
+$("quitBtn").addEventListener("click", endGame);
+$("replayBtn").addEventListener("click", () => { if (target) speak(target); });
+</script>
+</body>
+</html>
