@@ -200,6 +200,9 @@ const HIT_SOUND = new Audio("data:audio/wav;base64,UklGRpxgAABXQVZFZm10IBAAAAABA
 HIT_SOUND.preload = "auto";
 function thump(good) {
   if (!$("hitSound").checked) return;
+  // Stop the voice first: on iPhone/iPad, speech playing at the same time
+  // makes the hit sound much quieter.
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
   try {
     HIT_SOUND.pause();
     HIT_SOUND.currentTime = 0;
